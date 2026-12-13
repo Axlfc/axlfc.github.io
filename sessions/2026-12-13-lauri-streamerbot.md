@@ -10,7 +10,7 @@
 | Alertas y scripts | Streamer.bot tiene alertas y scripts a medio configurar. | Qué alertas fallan, si hay disparadores duplicados y dónde están los archivos externos. El export selectivo de la cabina es la fuente de verdad. |
 | Repertorio y selector antiguo | El repo mantiene 450 frases. El selector histórico puede caer en el grupo entero cuando recibe «hola», y tratar «gracias» como IA por subcadena. [Revisión frase a frase](https://github.com/axljuega/axljuega.github.io/blob/964c91d95810810287d4bce0ca9ed106261ea0b2/docs/boinabot/revision-frase-a-frase-v3.csv). | No asumimos que la versión instalada de la acción sea idéntica a la publicada. |
 | Selector de ensayo | El [C# de la rama de ensayo](https://github.com/axljuega/axljuega.github.io/blob/92ff389863ed7579be9328e99810563026721c6b/streamerbot/boinacoin/commands/cmd_mention.cs) compila y pasa [27 comprobaciones en GitHub Actions](https://github.com/axljuega/axljuega.github.io/actions/runs/49123671472/job/151110460355), contra un adaptador simulado. No envía a Kick, no reproduce voz y no cambia saldos ni moderación. | Compilación en el Streamer.bot instalado, disparadores de la copia y que todos los botones usen la misma instancia de la acción. El [piloto v4](https://github.com/axljuega/axljuega.github.io/blob/964c91d95810810287d4bce0ca9ed106261ea0b2/data/editorial/boinabot_piloto_v4.json) es un catálogo candidato: la acción de ensayo solo registra una bienvenida, no carga las doce frases. |
-| Modelo local | Ollama disponible en Pepino. Qwen3 1.7B es un candidato opcional para improvisar texto corto. | Latencia y calidad con juego + OBS abiertos. No se ha medido allí. No es requisito para esta hora ni para el control de turnos. |
+| Modelo local (opcional) | En una prueba aislada en Raspberry Pi 5, Qwen3.5-2B devolvió texto sin razonamiento visible en 5/5 peticiones tras desactivar el razonamiento en la configuración del modelo. Los tiempos fueron 1,43–2,18 s sin voz; los remates libres no convencieron. En una escena posterior eligió un ID válido de un repertorio cerrado. | Repetibilidad con escenas nuevas, calidad de la selección y veto durante la espera. No está conectado a Streamer.bot ni es necesario para la sesión. |
 
 ## Agenda de una hora
 
@@ -49,7 +49,9 @@ Usar los [pasos de ensayo de la rama](https://github.com/axljuega/axljuega.githu
 | Otro saludo → Ahora no → Dar paso | Saludo descartado. El paso posterior no lo recupera. |
 | Otro saludo → Lauri responde → Ya respondido → Dar paso | Nada del bot. Lauri conserva el cierre. |
 | `gracias`, mención sola o saludo con una pregunta | Sin bienvenida automática ni sorteo. La pregunta no la intercepta este piloto. |
-| Dar paso tras 8 s o más | `PASAR`; el chiste no aparece tarde. |
+| Dar paso tras 8 s o más | `PASAR`; la frase no aparece tarde. |
+
+**Prioridad del remoto:** comprobar en la cabina real el veto (dar paso después de «Ahora no» no rescata el saludo), el silencio cuando Lauri ya respondió y una sola salida completa si se concede el turno. Si queda tiempo, leer tres candidatas del repertorio en voz alta: una bienvenida, un remate y una salida neutra. Esta lectura no implica que las tres estén integradas en la acción.
 
 ### 50–60 · Cerrar, dejar un solo paquete y decidir el siguiente paso
 
@@ -58,18 +60,19 @@ Usar los [pasos de ensayo de la rama](https://github.com/axljuega/axljuega.githu
 - [ ] Desactivar la copia de ensayo y dejar OBS, producción y conexiones como estaban. Si algo falla, desactivar primero la copia; si se cambió una acción existente por error, restaurar la copia local con Streamer.bot cerrado y repetir una prueba de control.
 - [ ] Solo en una sesión posterior, y tras aprobar el ensayo, decidir qué sustituir en producción y quién puede abrir o cerrar la salida pública. **No se aprueba con CI verde por sí solo.**
 
-## Opcional, fuera de la ruta crítica: Qwen3 1.7B en Pepino
+## Opcional: repetir el ensayo de la Pi, fuera de la cabina
 
-No instalar Ollama ni conectar VPN en el PC de Lauri para esta prueba. Si sobra tiempo, o en una sesión aparte, prueba solo en Pepino el modelo [`qwen3:1.7b`](https://ollama.com/library/qwen3:1.7b) (descarga anunciada ~1,4 GB). Usa texto ficticio y el API local en `127.0.0.1:11434`, sin abrir puertos.
+Ollama no entra en el plan de hoy: la descarga de Qwen3 1.7B en Pepino no se completó. No instalar nada en el PC de Lauri, no conectar VPN y no abrir puertos. Si sobra tiempo, la prueba de la Pi se repite aparte por su API local, sin micrófono, vídeo ni conexión a Kick.
 
-```fish
-ollama pull qwen3:1.7b
-curl -fsS --max-time 30 http://127.0.0.1:11434/api/generate \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"qwen3:1.7b","stream":false,"think":false,"keep_alive":"5m","options":{"num_ctx":1024,"num_predict":40},"prompt":"BoinaBot, Lauri saltó a un pozo para ahorrar camino. El chat lo llamó ascensor y Lauri te da paso. Un remate breve y seco en español, sin insultar y sin explicación."}'
-ollama ps
-```
+- **Lo observado:** en la escena ficticia del pozo, con permiso para intervenir, la Pi eligió «Servicio exprés. Solo bajada» de tres opciones en menos de 2 s. El saludo local y el silencio cuando el chat ya había rematado los decidió el guion sin consultar a la Pi. No es una prueba de integración ni demuestra que el modelo sepa cuándo callarse.
+- **Siguiente ensayo:** dar a la Pi solo dos o tres IDs preaprobados por escena y la opción `PASAR`. Probar una escena nueva con un buen remate y otra con permiso pero sin opciones que aporten. Un ID fuera de lista, una salida vacía o más de 2 s no se publica. No hacer reintentos para el mismo turno.
 
-Repite la misma consulta con el modelo caliente y juego + OBS abiertos. Anota `total_duration` y `load_duration` (nanosegundos), si carga en GPU o CPU y si el juego pierde fluidez. Umbral inicial de ensayo: texto útil en **≈2 s en caliente**, no una latencia ya medida. El modelo solo propone texto; el veto y el turno siguen en el cartucho. Si llega tarde o falla, frase local si aún encaja o silencio. No enviarle audio o vídeo de Lauri. Un acceso remoto al modelo, si se decide más adelante, requiere un puente autenticado y permiso acotado: no exponer Ollama directamente.
+## Antes de conectar Kick en otra sesión
+
+1. **Streamer.bot conserva el turno.** No consultar al modelo si Lauri está hablando, hay veto o el chat ya remató. Volver a comprobar el turno justo antes de emitir: un veto durante la espera cancela tanto la propuesta como la reserva.
+2. **Solo frases completas y revisadas.** La Pi devuelve un ID, nunca la frase pública. Streamer.bot toma el texto íntegro del repertorio y lo envía una sola vez. Si hay voz, preparar el audio completo antes de reproducir. No transmitir por fragmentos, aprovechar texto parcial ni improvisar en directo.
+3. **La duda baja el tono, no obliga a hablar.** Con turno vigente, una salida inválida o tardía permite una frase neutra del contexto; por ejemplo, «Vale, seguimos con la partida» si Lauri ha dado paso para retomarla. Si no encaja, cambió el tema, Lauri retomó la palabra o el chat ya cerró la broma, silencio. Un `PASAR` explícito nunca activa la reserva.
+
+**Pendiente de verificar antes de publicar:** veto durante la espera de la Pi, respuesta vacía o tardía, un solo mensaje completo y audio completo si se habilita. Durante la sesión de hoy toda decisión del selector va al registro privado.
 
 **Fin de sesión esperado:** backup conservado, un export real, una alerta única o su bloqueo reproducido, y evidencia de que «Ahora no» funciona. **Resultados de la cabina: pendientes, no se presupone que hayan pasado.**
