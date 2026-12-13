@@ -1,45 +1,75 @@
 # Sesión remota con Lauri · domingo 13 de diciembre de 2026
 
-**Objetivo:** dejar las alertas revisadas y un ensayo privado de BoinaBot reproducible, sin que Lauri tenga que copiar y pegar scripts acción por acción. El motor de reproducción de voz quedó instalado en la sesión anterior; hoy comprobamos que funciona, no lo reinstalamos por defecto.
+**Duración: 60 min · fuera de directo · sin emisión ni mensajes nuevos en Kick.** Objetivo: arreglar una alerta representativa, verificar la voz que ya está instalada y demostrar que BoinaBot puede quedarse callado y respetar el turno de Lauri. No vamos a dedicar la sesión a pegar scripts uno a uno.
 
-**Alcance de hoy:** fuera de directo. No activar mensajes públicos, locución ni alertas nuevas en Kick. No registrar cuentas, claves, ubicaciones privadas ni conversaciones en este repositorio.
+## Punto de partida y evidencia
 
-## 1. Arrancar el remoto y guardar un punto de vuelta · 10 min
+| Pieza | Lo que sabemos | Lo que queda por verificar |
+|---|---|---|
+| Voz en el PC de Lauri | El motor de reproducción quedó instalado en la sesión anterior, según lo indicado. | Motor/voz seleccionados, salida real por auriculares y compatibilidad con la acción de Streamer.bot. No reinstalar por defecto. |
+| Alertas y scripts | Streamer.bot tiene alertas y scripts a medio configurar. | Qué alertas fallan, si hay disparadores duplicados y dónde están los archivos externos. El export selectivo de la cabina es la fuente de verdad. |
+| Repertorio y selector antiguo | El repo mantiene 450 frases. El selector histórico puede caer en el grupo entero cuando recibe «hola», y tratar «gracias» como IA por subcadena. [Revisión frase a frase](https://github.com/axljuega/axljuega.github.io/blob/964c91d95810810287d4bce0ca9ed106261ea0b2/docs/boinabot/revision-frase-a-frase-v3.csv). | No asumimos que la versión instalada de la acción sea idéntica a la publicada. |
+| Selector de ensayo | El [C# de la rama de ensayo](https://github.com/axljuega/axljuega.github.io/blob/92ff389863ed7579be9328e99810563026721c6b/streamerbot/boinacoin/commands/cmd_mention.cs) compila y pasa [27 comprobaciones en GitHub Actions](https://github.com/axljuega/axljuega.github.io/actions/runs/49123671472/job/151110460355), contra un adaptador simulado. No envía a Kick, no reproduce voz y no cambia saldos ni moderación. | Compilación en el Streamer.bot instalado, disparadores de la copia y que todos los botones usen la misma instancia de la acción. El [piloto v4](https://github.com/axljuega/axljuega.github.io/blob/964c91d95810810287d4bce0ca9ed106261ea0b2/data/editorial/boinabot_piloto_v4.json) es un catálogo candidato: la acción de ensayo solo registra una bienvenida, no carga las doce frases. |
+| Modelo local | Ollama disponible en Pepino. Qwen3 1.7B es un candidato opcional para improvisar texto corto. | Latencia y calidad con juego + OBS abiertos. No se ha medido allí. No es requisito para esta hora ni para el control de turnos. |
 
-- [ ] Lauri confirma que está fuera de directo y da acceso al remoto. Comprobar si OBS y Streamer.bot están abiertos. No cambiar conexiones globales ni iniciar una emisión.
-- [ ] Apuntar en privado la versión de Streamer.bot, el motor de voz realmente instalado, la voz configurada y qué alertas/scripts fallan. Distinguir script integrado en una acción de archivo externo.
-- [ ] Localizar y conservar **en su PC** la [copia de seguridad de Streamer.bot](https://docs.streamer.bot/guide/core/backup). Hacer una copia de los scripts externos que se vayan a tocar. No subir el backup completo a Git.
-- [ ] Abrir la escena de prueba en OBS. Probar una frase neutra por auriculares con el motor instalado. Si no suena, revisar salida y dispositivo antes de editar las alertas.
+## Agenda de una hora
 
-## 2. Un solo export para partir de la configuración real · 10 min
+### 00–10 · Abrir el remoto, respaldo y línea base
 
-- [ ] En Streamer.bot, abrir **Export**. Añadir solo las alertas afectadas y las acciones con scripts que se actualizarán mediante **Add to Export**. Revisar la cola, los comandos y las acciones de las que dependan.
-- [ ] Usar **Export to File** una sola vez. Si hay scripts o medios externos, reunir solo los necesarios en una carpeta aparte. No compartir credenciales, webhooks privados ni volcados de datos de usuarios. Revisar el export antes de compartirlo.
-- [ ] Anotar el punto de partida: qué alerta falla, qué debería hacer y qué observamos en el historial de acciones.
+- [ ] Lauri confirma que está fuera de directo, da acceso al remoto y elige una alerta representativa. No iniciar transmisión ni conectar otra cuenta.
+- [ ] Anotar **en privado** la versión de Streamer.bot, el motor y voz instalados, el dispositivo de salida y la alerta con su comportamiento esperado. Comprobar si el script es C# integrado o llama a un archivo externo.
+- [ ] Localizar y conservar **en su PC** la [copia de seguridad de Streamer.bot](https://docs.streamer.bot/guide/core/backup). Copiar solo los scripts externos que vayan a cambiar. El backup completo no se sube ni se comparte.
+- [ ] Abrir una escena de prueba en OBS. Reproducir una frase neutra por auriculares con el motor ya instalado; si es posible, comprobar que el medidor de la salida de emisión no se mueve.
 
-## 3. Preparar e importar el paquete de ensayo · 20–30 min
+### 10–20 · Un export, no una colección de copy/pastes
 
-- [ ] Preparar un grupo separado, `BoinaBot Ensayo`, a partir del export. Mantener las acciones antiguas intactas. El ensayo solo tendrá disparadores de prueba, sin envío a Kick ni locución en la mezcla del directo.
-- [ ] Incluir el C# integrado en el export. Los archivos externos van juntos en una carpeta versionada; el objetivo es que Streamer.bot llame a una acción fija y que futuras revisiones del script o el repertorio se instalen actualizando esa carpeta. No dar por hecho que ya existe ese puente: si no está, aislar su preparación y no parar las pruebas de alertas.
-- [ ] En **Import**, arrastrar el archivo de ensayo, revisar la lista y desmarcar **Overwrite** donde haya coincidencias. Streamer.bot puede sobrescribir por defecto; si hay dudas, importar primero en una instancia de prueba sin conectar la cuenta de producción. [Guía de importación y exportación](https://docs.streamer.bot/guide/core/import-export).
-- [ ] Revisar una vez las rutas externas, el dispositivo de audio de prueba y las fuentes de OBS en ese equipo. Las fuentes que coinciden por nombre se pueden recuperar al importar, pero comprobarlas en la interfaz.
+- [ ] En Streamer.bot: **Export → Add to Export** para la alerta elegida, las acciones afectadas y sus dependencias necesarias; terminar con **Export to File**.
+- [ ] Si usa archivos externos, inventariar cuáles faltan y reunir solo los necesarios en una carpeta de trabajo. Revisar que el export no contenga tokens, webhooks privados ni datos innecesarios de usuarios.
+- [ ] Fijar una línea base de la alerta: un disparo manual, número de ejecuciones en Action History, escena/fuente y número de sonidos. Si no está claro el disparador correcto, no sustituir acciones en bloque.
+- [ ] **Corte a minuto 20:** si la voz aún no sale, apuntar el síntoma y seguir con prueba visual de alertas y ensayo de BoinaBot por texto; no consumir la hora reinstalando.
 
-## 4. Pruebas a la vista de Lauri · 15–20 min
+### 20–35 · Una alerta, una ejecución y un sonido
 
-| Prueba | Cuenta como OK cuando… |
+- [ ] Duplicar la alerta en un grupo de ensayo, sin su disparador público. Usar ejecución manual o un atajo de prueba; no tener dos acciones activas para el mismo evento.
+- [ ] Confirmar que la copia apunta a la escena, fuente y salida de audio previstas. Si se importa un paquete, revisar la lista y quitar **Overwrite** donde coincida un nombre: el [importador de Streamer.bot](https://docs.streamer.bot/guide/core/import-export) puede sobrescribir por defecto.
+- [ ] Lanzar dos veces, en ejecuciones separadas. Aceptación: **cada disparo deja una ejecución, un efecto visual y un sonido**. Si hay dos sonidos, verificar primero si hay dos acciones o si OBS y el motor están reproduciendo la misma alerta. No sustituir la acción original si no se explica el duplicado.
+
+### 35–50 · Prueba del selector y de los botones
+
+Usar los [pasos de ensayo de la rama](https://github.com/axljuega/axljuega.github.io/blob/92ff389863ed7579be9328e99810563026721c6b/streamerbot/boinacoin/rehearsal/README.md). Dejar intacta la acción en producción. Quitar de la **copia** las subacciones de envío, audio y modificaciones. Si el entorno no está listo a tiempo, hacer la demostración con el simulador local por texto y marcar «Streamer.bot real: no probado».
+
+- [ ] Cargar `cmd_mention.cs` en la copia y usar la validación del editor de Streamer.bot. Si da error, copiar solo el texto de diagnóstico sin datos sensibles; no editar la acción de producción.
+- [ ] Configurar **Dar paso**, **Ahora no**, **Ya respondido** y, si conviene, **Reiniciar ensayo**. Son llamadas locales a la **misma acción** con argumento `boina_control` = `paso`, `ahora_no`, `ya_respondido` o `reset`. No incluir `message` en esas llamadas y no exponer `boina_control` al chat. El botón de veto debe borrar la espera, no posponerla.
+- [ ] Probar la recepción con una entrada controlada o un evento de prueba. Si se usa un trigger de chat general, solo en una instancia de ensayo aislada y con autorización. No enviar mensajes a Kick para generar la prueba.
+- [ ] Buscar `[BoinaBot ensayo]` en el registro privado. **HABLAR significa texto en el registro, no una locución ni un mensaje publicado.**
+
+| Secuencia | Resultado que aceptamos |
 |---|---|
-| Lanzar una alerta de ensayo manualmente | Se ve en la escena correcta y suena **una sola vez**. La acción aparece una vez en el historial. |
-| Lanzar el script de voz actualizado | Se oye por auriculares con el motor ya instalado; si falla, queda un error visible y no hay salida pública. |
-| «Dar paso» | Se prepara una intervención en el registro privado, sin publicar en Kick. |
-| «Ahora no» o Lauri remata primero | Se descarta la intervención pendiente. No aparece luego un remate tardío. Si todavía no hay detección de voz, probar esta cancelación con el botón; no registrar la detección automática como aprobada. |
-| Voz de Lauri con juego sonando, si ella da permiso | La voz se distingue y el juego no llega por el micrófono. Si se ensaya imagen, solo la ventana del juego, no el escritorio. Mi retorno no vuelve a mi propia entrada. |
+| `hola` nuevo → Dar paso antes de 8 s | `ESPERAR` → `HABLAR` una sola vez en el log. El mismo usuario no recibe otra bienvenida en el ensayo. |
+| Otro saludo → Ahora no → Dar paso | Saludo descartado. El paso posterior no lo recupera. |
+| Otro saludo → Lauri responde → Ya respondido → Dar paso | Nada del bot. Lauri conserva el cierre. |
+| `gracias`, mención sola o saludo con una pregunta | Sin bienvenida automática ni sorteo. La pregunta no la intercepta este piloto. |
+| Dar paso tras 8 s o más | `PASAR`; el chiste no aparece tarde. |
 
-Si no hay tiempo, la prioridad de hoy es **alerta sin duplicado + motor de voz probado + paquete importable**. La captura de juego en vivo, la detección automática de turnos y el envío público quedan para una segunda sesión si aún no están verificados.
+### 50–60 · Cerrar, dejar un solo paquete y decidir el siguiente paso
 
-## 5. Cierre y vuelta atrás · 10 min
+- [ ] Registrar en privado: **prueba · esperado · observado · OK/FALLO/no probado · siguiente acción**. Para una alerta, anotar también el número de reproducciones.
+- [ ] Agrupar en un solo export del ensayo lo ya probado y una carpeta para scripts/medios externos si aplica. No anunciar un import final si no se ha creado ni verificado.
+- [ ] Desactivar la copia de ensayo y dejar OBS, producción y conexiones como estaban. Si algo falla, desactivar primero la copia; si se cambió una acción existente por error, restaurar la copia local con Streamer.bot cerrado y repetir una prueba de control.
+- [ ] Solo en una sesión posterior, y tras aprobar el ensayo, decidir qué sustituir en producción y quién puede abrir o cerrar la salida pública. **No se aprueba con CI verde por sí solo.**
 
-- [ ] Registrar en privado qué se probó, qué pasó y qué quedó bloqueado. Guardar la revisión del paquete de ensayo junto a los archivos externos, sin secretos.
-- [ ] Dejar el grupo de ensayo desactivado o aislado al acabar. Las acciones de producción se quedan como estaban. Si algo falla, desactivar primero el grupo de ensayo; si se alteró una acción existente, restaurar la copia con Streamer.bot cerrado y repetir una prueba de control.
-- [ ] No activar la integración en directo hasta revisar con Lauri qué acciones se sustituyen, con qué cuenta se enviaría y cómo se silencia todo al instante.
+## Opcional, fuera de la ruta crítica: Qwen3 1.7B en Pepino
 
-**Resultado de sesión:** por completar tras el remoto. No se presupone que ninguna de las pruebas haya pasado.
+No instalar Ollama ni conectar VPN en el PC de Lauri para esta prueba. Si sobra tiempo, o en una sesión aparte, prueba solo en Pepino el modelo [`qwen3:1.7b`](https://ollama.com/library/qwen3:1.7b) (descarga anunciada ~1,4 GB). Usa texto ficticio y el API local en `127.0.0.1:11434`, sin abrir puertos.
+
+```fish
+ollama pull qwen3:1.7b
+curl -fsS --max-time 30 http://127.0.0.1:11434/api/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3:1.7b","stream":false,"think":false,"keep_alive":"5m","options":{"num_ctx":1024,"num_predict":40},"prompt":"BoinaBot, Lauri saltó a un pozo para ahorrar camino. El chat lo llamó ascensor y Lauri te da paso. Un remate breve y seco en español, sin insultar y sin explicación."}'
+ollama ps
+```
+
+Repite la misma consulta con el modelo caliente y juego + OBS abiertos. Anota `total_duration` y `load_duration` (nanosegundos), si carga en GPU o CPU y si el juego pierde fluidez. Umbral inicial de ensayo: texto útil en **≈2 s en caliente**, no una latencia ya medida. El modelo solo propone texto; el veto y el turno siguen en el cartucho. Si llega tarde o falla, frase local si aún encaja o silencio. No enviarle audio o vídeo de Lauri. Un acceso remoto al modelo, si se decide más adelante, requiere un puente autenticado y permiso acotado: no exponer Ollama directamente.
+
+**Fin de sesión esperado:** backup conservado, un export real, una alerta única o su bloqueo reproducido, y evidencia de que «Ahora no» funciona. **Resultados de la cabina: pendientes, no se presupone que hayan pasado.**
